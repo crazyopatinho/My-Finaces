@@ -1,4 +1,3 @@
-```markdown
 # 💰 MyFinance Dashboard
 > **A sua consciência financeira em tempo real, direto no navegador.**
 
@@ -37,7 +36,6 @@ Para rodar este projeto localmente e entender a engenharia por trás, siga os pa
 Você precisará do Python instalado. Instale as bibliotecas necessárias:
 ```bash
 pip install flask flask-cors
-
 ```
 
 Em seguida, inicie o servidor de API:
