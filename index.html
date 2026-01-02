@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyFinance | Dashboard Responsivo</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { 
+            --primary: #3498db; 
+            --success: #2ecc71; 
+            --danger: #e74c3c; 
+            --dark: #2c3e50; 
+            --bg: #f4f7f6; 
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        
+        body { background-color: var(--bg); color: var(--dark); padding: 10px; }
+
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            padding: 10px;
+        }
+
+        header { 
+            text-align: center; 
+            margin-bottom: 25px; 
+            padding-top: 20px;
+        }
+
+        /* Status do Servidor */
+        .status-badge { 
+            font-size: 0.75rem; 
+            padding: 6px 12px; 
+            border-radius: 20px; 
+            background: #ddd; 
+            display: inline-block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        /* Grid de Cards - Responsivo: 1 coluna mobile, 3 colunas PC */
+        .resume-grid { 
+            display: grid; 
+            grid-template-columns: 1fr; 
+            gap: 15px; 
+            margin-bottom: 25px; 
+        }
+
+        @media (min-width: 768px) {
+            .resume-grid { grid-template-columns: repeat(3, 1fr); }
+            body { padding: 30px; }
+        }
+
+        .card { 
+            background: white; 
+            padding: 25px; 
+            border-radius: 15px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+            text-align: center;
+        }
+
+        .card h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: #7f8c8d; }
+        .card p { font-size: 1.6rem; font-weight: 800; margin-top: 10px; }
+        .card.total { background: var(--primary); color: white; }
+        .card.total h3 { color: rgba(255,255,255,0.8); }
+
+        /* Grid Principal - 1 coluna mobile, 2 colunas PC */
+        .main-grid { 
+            display: grid; 
+            grid-template-columns: 1fr; 
+            gap: 20px; 
+        }
+
+        @media (min-width: 992px) {
+            .main-grid { grid-template-columns: 1fr 1.5fr; }
+        }
+
+        .section-box { 
+            background: white; 
+            padding: 25px; 
+            border-radius: 15px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+        }
+
+        h2 { margin-bottom: 20px; font-size: 1.1rem; border-left: 4px solid var(--primary); padding-left: 10px; }
+
+        /* Estilo do Formulário */
+        form { display: flex; flex-direction: column; gap: 15px; }
+        
+        .field { display: flex; flex-direction: column; gap: 5px; }
+        label { font-size: 0.85rem; font-weight: bold; color: #555; }
+
+        input, select, button { 
+            padding: 14px; 
+            border: 1px solid #eee; 
+            border-radius: 10px; 
+            font-size: 1rem; 
+            outline: none;
+            background-color: #f9f9f9;
+        }
+
+        input:focus { border-color: var(--primary); background-color: white; }
+
+        button { 
+            background: var(--primary); 
+            color: white; 
+            border: none; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin-top: 10px;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        button:active { transform: scale(0.98); }
+        button:hover { background: #2980b9; }
+
+        /* Container do Gráfico */
+        .chart-wrapper {
+            position: relative;
+            margin: auto;
+            width: 100%;
+            max-width: 400px; /* Limita o tamanho do gráfico no PC */
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>MyFinance Dashboard</h1>
+            <div id="status-servidor" class="status-badge">⏳ Conectando...</div>
+        </header>
+
+        <section class="resume-grid">
+            <div class="card">
+                <h3>Entradas</h3>
+                <p id="txt-entradas" style="color: var(--success);">R$ 0,00</p>
+            </div>
+            <div class="card">
+                <h3>Saídas</h3>
+                <p id="txt-saidas" style="color: var(--danger);">R$ 0,00</p>
+            </div>
+            <div class="card total">
+                <h3>Saldo Atual</h3>
+                <p id="txt-total">R$ 0,00</p>
+            </div>
+        </section>
+
+        <div class="main-grid">
+            <div class="section-box">
+                <h2>Nova Transação</h2>
+                <form id="form-transacao">
+                    <div class="field">
+                        <label>Descrição</label>
+                        <input type="text" id="desc" placeholder="Ex: Salário, Aluguel" required>
+                    </div>
+                    <div class="field">
+                        <label>Valor</label>
+                        <input type="number" id="valor" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="field">
+                        <label>Categoria</label>
+                        <select id="tipo">
+                            <option value="entrada">Entrada (+)</option>
+                            <option value="saida">Saída (-)</option>
+                        </select>
+                    </div>
+                    <button type="submit">Salvar no Servidor</button>
+                </form>
+            </div>
+
+            <div class="section-box">
+                <h2>Distribuição de Gastos</h2>
+                <div class="chart-wrapper">
+                    <canvas id="chartFinanceiro"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:5000";
+        const ctx = document.getElementById('chartFinanceiro').getContext('2d');
+        
+        let myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Entradas', 'Saídas'],
+                datasets: [{ 
+                    data: [0, 0], 
+                    backgroundColor: ['#2ecc71', '#e74c3c'],
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+
+        async function carregarDados() {
+            try {
+                const resposta = await fetch(`${API_URL}/dados`);
+                if (!resposta.ok) throw new Error();
+                const dados = await resposta.json();
+                
+                document.getElementById('txt-entradas').innerText = `R$ ${dados.total_entradas.toFixed(2)}`;
+                document.getElementById('txt-saidas').innerText = `R$ ${dados.total_saidas.toFixed(2)}`;
+                document.getElementById('txt-total').innerText = `R$ ${(dados.total_entradas - dados.total_saidas).toFixed(2)}`;
+
+                myChart.data.datasets[0].data = [dados.total_entradas, dados.total_saidas];
+                myChart.update();
+
+                document.getElementById('status-servidor').innerText = "● Servidor Online";
+                document.getElementById('status-servidor').style.color = "#27ae60";
+                document.getElementById('status-servidor').style.background = "#e5f9ed";
+            } catch (error) {
+                document.getElementById('status-servidor').innerText = "○ Servidor Offline";
+                document.getElementById('status-servidor').style.color = "#c0392b";
+                document.getElementById('status-servidor').style.background = "#fceae9";
+            }
+        }
+
+        document.getElementById('form-transacao').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.disabled = true;
+            btn.innerText = "Enviando...";
+
+            const novaTransacao = {
+                descricao: document.getElementById('desc').value,
+                valor: document.getElementById('valor').value,
+                tipo: document.getElementById('tipo').value
+            };
+
+            try {
+                await fetch(`${API_URL}/adicionar`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(novaTransacao)
+                });
+                this.reset();
+                await carregarDados();
+            } catch (error) {
+                alert("Erro ao conectar com o servidor!");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Salvar no Servidor";
+            }
+        });
+
+        carregarDados();
+    </script>
+</body>
+</html>
